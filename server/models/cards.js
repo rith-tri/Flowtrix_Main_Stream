@@ -5,7 +5,10 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { add, now } from '/imports/lib/dateUtils';
 import { Authentication } from '/server/authentication';
 import { sendJsonResult } from '/server/apiMiddleware';
-import { allowIsBoardMember, allowIsBoardMemberCommentOnly } from '/server/lib/utils';
+import {
+  allowIsBoardMember,
+  allowIsBoardMemberCommentOnly,
+} from '/server/lib/utils';
 import Activities from '/models/activities';
 import Boards from '/models/boards';
 import Cards, {
@@ -20,6 +23,7 @@ import Cards, {
   cardState,
   updateActivities,
 } from '/models/cards';
+import CardComments from '/models/cardComments';
 import Lists from '/models/lists';
 
 Meteor.methods({
@@ -48,9 +52,13 @@ Meteor.methods({
     if (state !== undefined && state !== null) check(state, String);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
     if (!board) throw new Meteor.Error('not-found');
 
     const isMember = allowIsBoardMember(this.userId, board);
@@ -74,10 +82,15 @@ Meteor.methods({
     check(allowNonBoardMembers, Boolean);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     const modifier = {
       $set: {
@@ -107,10 +120,15 @@ Meteor.methods({
     check(end, Date);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -128,10 +146,15 @@ Meteor.methods({
     check(cardId, String);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -146,10 +169,15 @@ Meteor.methods({
     check(cardId, String);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -165,10 +193,15 @@ Meteor.methods({
     check(estimation, Number);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -186,10 +219,15 @@ Meteor.methods({
     check(cardId, String);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -204,10 +242,15 @@ Meteor.methods({
     check(cardId, String);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -231,17 +274,27 @@ Meteor.methods({
     );
   },
 
-  async 'cards.setVoteQuestion'(cardId, question, publicVote, allowNonBoardMembers) {
+  async 'cards.setVoteQuestion'(
+    cardId,
+    question,
+    publicVote,
+    allowNonBoardMembers,
+  ) {
     check(cardId, String);
     check(question, String);
     check(publicVote, Boolean);
     check(allowNonBoardMembers, Boolean);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -266,10 +319,15 @@ Meteor.methods({
     check(end, Date);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -287,10 +345,15 @@ Meteor.methods({
     check(cardId, String);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -305,10 +368,15 @@ Meteor.methods({
     check(cardId, String);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
-    if (!allowIsBoardMember(this.userId, board)) throw new Meteor.Error('not-authorized');
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
+    if (!allowIsBoardMember(this.userId, board))
+      throw new Meteor.Error('not-authorized');
 
     return await Cards.updateAsync(
       { _id: cardId },
@@ -324,9 +392,13 @@ Meteor.methods({
     if (forIt !== undefined && forIt !== null) check(forIt, Boolean);
     if (!this.userId) throw new Meteor.Error('not-authorized');
 
-    const card = (await ReactiveCache.getCard(cardId)) || (await Cards.findOneAsync(cardId));
+    const card =
+      (await ReactiveCache.getCard(cardId)) ||
+      (await Cards.findOneAsync(cardId));
     if (!card) throw new Meteor.Error('not-found');
-    const board = (await ReactiveCache.getBoard(card.boardId)) || (await Boards.findOneAsync(card.boardId));
+    const board =
+      (await ReactiveCache.getBoard(card.boardId)) ||
+      (await Boards.findOneAsync(card.boardId));
     if (!board) throw new Meteor.Error('not-found');
 
     const isMember = allowIsBoardMember(this.userId, board);
@@ -361,7 +433,14 @@ Meteor.methods({
     return await Cards.updateAsync({ _id: cardId }, modifier);
   },
 
-  async copyCard(cardId, boardId, swimlaneId, listId, insertAtTop, mergeCardValues) {
+  async copyCard(
+    cardId,
+    boardId,
+    swimlaneId,
+    listId,
+    insertAtTop,
+    mergeCardValues,
+  ) {
     check(cardId, String);
     check(boardId, String);
     check(swimlaneId, String);
@@ -407,7 +486,7 @@ Cards.after.update(async (userId, doc, fieldNames) => {
   await cardState(userId, doc, fieldNames);
 });
 
-Cards.after.update(async function(userId, doc, fieldNames) {
+Cards.after.update(async function (userId, doc, fieldNames) {
   const previous = this.previous || {};
   const oldListId = previous.listId || doc.listId;
   const oldSwimlaneId = previous.swimlaneId || doc.swimlaneId;
@@ -434,7 +513,7 @@ Cards.before.update((userId, doc, fieldNames, modifier) => {
 });
 
 Cards.before.update(async (userId, doc, fieldNames, modifier) => {
-  const fields = fieldNames.filter(name => name !== 'dateLastActivity');
+  const fields = fieldNames.filter((name) => name !== 'dateLastActivity');
   const timingaction = ['receivedAt', 'dueAt', 'startAt', 'endAt'];
   const action = fields[0];
   if (fields.length > 0 && timingaction.includes(action)) {
@@ -475,7 +554,7 @@ Cards.before.remove((userId, doc) => {
 
 WebApp.handlers.get(
   '/api/boards/:boardId/swimlanes/:swimlaneId/cards',
-  async function(req, res) {
+  async function (req, res) {
     const paramBoardId = req.params.boardId;
     const paramSwimlaneId = req.params.swimlaneId;
     Authentication.checkBoardAccess(req.userId, paramBoardId);
@@ -489,7 +568,7 @@ WebApp.handlers.get(
     );
     sendJsonResult(res, {
       code: 200,
-      data: cards.map(doc => ({
+      data: cards.map((doc) => ({
         _id: doc._id,
         title: doc.title,
         description: doc.description,
@@ -505,36 +584,39 @@ WebApp.handlers.get(
   },
 );
 
-WebApp.handlers.get('/api/boards/:boardId/lists/:listId/cards', async function(req, res) {
-  const paramBoardId = req.params.boardId;
-  const paramListId = req.params.listId;
-  Authentication.checkBoardAccess(req.userId, paramBoardId);
-  const cards = await ReactiveCache.getCards(
-    {
-      boardId: paramBoardId,
-      listId: paramListId,
-      archived: false,
-    },
-    { sort: ['sort'] },
-  );
-  sendJsonResult(res, {
-    code: 200,
-    data: cards.map(doc => ({
-      _id: doc._id,
-      title: doc.title,
-      description: doc.description,
-      swimlaneId: doc.swimlaneId,
-      receivedAt: doc.receivedAt,
-      startAt: doc.startAt,
-      dueAt: doc.dueAt,
-      endAt: doc.endAt,
-      assignees: doc.assignees,
-      sort: doc.sort,
-    })),
-  });
-});
+WebApp.handlers.get(
+  '/api/boards/:boardId/lists/:listId/cards',
+  async function (req, res) {
+    const paramBoardId = req.params.boardId;
+    const paramListId = req.params.listId;
+    Authentication.checkBoardAccess(req.userId, paramBoardId);
+    const cards = await ReactiveCache.getCards(
+      {
+        boardId: paramBoardId,
+        listId: paramListId,
+        archived: false,
+      },
+      { sort: ['sort'] },
+    );
+    sendJsonResult(res, {
+      code: 200,
+      data: cards.map((doc) => ({
+        _id: doc._id,
+        title: doc.title,
+        description: doc.description,
+        swimlaneId: doc.swimlaneId,
+        receivedAt: doc.receivedAt,
+        startAt: doc.startAt,
+        dueAt: doc.dueAt,
+        endAt: doc.endAt,
+        assignees: doc.assignees,
+        sort: doc.sort,
+      })),
+    });
+  },
+);
 
-WebApp.handlers.get('/api/cards/:cardId', async function(req, res) {
+WebApp.handlers.get('/api/cards/:cardId', async function (req, res) {
   const paramCardId = req.params.cardId;
   const card = await ReactiveCache.getCard(paramCardId);
   Authentication.checkBoardAccess(req.userId, card.boardId);
@@ -546,7 +628,7 @@ WebApp.handlers.get('/api/cards/:cardId', async function(req, res) {
 
 WebApp.handlers.get(
   '/api/boards/:boardId/lists/:listId/cards/:cardId',
-  async function(req, res) {
+  async function (req, res) {
     const paramBoardId = req.params.boardId;
     const paramListId = req.params.listId;
     const paramCardId = req.params.cardId;
@@ -563,94 +645,105 @@ WebApp.handlers.get(
   },
 );
 
-WebApp.handlers.post('/api/boards/:boardId/lists/:listId/cards', async function(req, res) {
-  Authentication.checkLoggedIn(req.userId);
-  const paramBoardId = req.params.boardId;
-  const board = await ReactiveCache.getBoard(paramBoardId);
-  const addPermission = allowIsBoardMemberCommentOnly(req.userId, board);
-  Authentication.checkAdminOrCondition(req.userId, addPermission);
-  const paramListId = req.params.listId;
-  const paramParentId = req.params.parentId;
-  const nextCardNumber = await board.getNextCardNumber();
-
-  const customFields = await ReactiveCache.getCustomFields({ boardIds: paramBoardId });
-  const customFieldsArr = [];
-  (customFields || []).forEach(field => {
-    if (field.automaticallyOnCard || field.alwaysOnCard) {
-      customFieldsArr.push({ _id: field._id, value: null });
-    }
-  });
-
-  const currentCards = await ReactiveCache.getCards(
-    { listId: paramListId, archived: false },
-    { sort: ['sort'] },
-  );
-  const checkUser = await ReactiveCache.getUser(req.body.authorId);
-  const members = req.body.members;
-  const assignees = req.body.assignees;
-  if (typeof checkUser !== 'undefined') {
-    const id = await Cards.direct.insertAsync({
-      title: req.body.title,
-      boardId: paramBoardId,
-      listId: paramListId,
-      parentId: paramParentId,
-      description: req.body.description,
-      userId: req.body.authorId,
-      swimlaneId: req.body.swimlaneId,
-      sort: currentCards.length,
-      cardNumber: nextCardNumber,
-      customFields: customFieldsArr,
-      members,
-      assignees,
-    });
-    sendJsonResult(res, { code: 200, data: { _id: id } });
-
-    const card = await ReactiveCache.getCard(id);
-    await cardCreation(req.body.authorId, card);
-  } else {
-    sendJsonResult(res, { code: 401 });
-  }
-});
-
-WebApp.handlers.get('/api/boards/:boardId/cards_count', async function(req, res) {
-  try {
+WebApp.handlers.post(
+  '/api/boards/:boardId/lists/:listId/cards',
+  async function (req, res) {
+    Authentication.checkLoggedIn(req.userId);
     const paramBoardId = req.params.boardId;
-    Authentication.checkBoardAccess(req.userId, paramBoardId);
-    const cards = await ReactiveCache.getCards({
-      boardId: paramBoardId,
-      archived: false,
-    });
-    sendJsonResult(res, {
-      code: 200,
-      data: { board_cards_count: cards.length },
-    });
-  } catch (error) {
-    sendJsonResult(res, { code: 200, data: error });
-  }
-});
-
-WebApp.handlers.get('/api/boards/:boardId/lists/:listId/cards_count', async function(req, res) {
-  try {
-    const paramBoardId = req.params.boardId;
+    const board = await ReactiveCache.getBoard(paramBoardId);
+    const addPermission = allowIsBoardMemberCommentOnly(req.userId, board);
+    Authentication.checkAdminOrCondition(req.userId, addPermission);
     const paramListId = req.params.listId;
-    Authentication.checkBoardAccess(req.userId, paramBoardId);
-    const cards = await ReactiveCache.getCards({
-      boardId: paramBoardId,
-      listId: paramListId,
-      archived: false,
+    const paramParentId = req.params.parentId;
+    const nextCardNumber = await board.getNextCardNumber();
+
+    const customFields = await ReactiveCache.getCustomFields({
+      boardIds: paramBoardId,
     });
-    sendJsonResult(res, {
-      code: 200,
-      data: { list_cards_count: cards.length },
+    const customFieldsArr = [];
+    (customFields || []).forEach((field) => {
+      if (field.automaticallyOnCard || field.alwaysOnCard) {
+        customFieldsArr.push({ _id: field._id, value: null });
+      }
     });
-  } catch (error) {
-    sendJsonResult(res, { code: 200, data: error });
-  }
-});
+
+    const currentCards = await ReactiveCache.getCards(
+      { listId: paramListId, archived: false },
+      { sort: ['sort'] },
+    );
+    const checkUser = await ReactiveCache.getUser(req.body.authorId);
+    const members = req.body.members;
+    const assignees = req.body.assignees;
+    if (typeof checkUser !== 'undefined') {
+      const id = await Cards.direct.insertAsync({
+        title: req.body.title,
+        boardId: paramBoardId,
+        listId: paramListId,
+        parentId: paramParentId,
+        description: req.body.description,
+        userId: req.body.authorId,
+        swimlaneId: req.body.swimlaneId,
+        sort: currentCards.length,
+        cardNumber: nextCardNumber,
+        customFields: customFieldsArr,
+        members,
+        assignees,
+      });
+      sendJsonResult(res, { code: 200, data: { _id: id } });
+
+      const card = await ReactiveCache.getCard(id);
+      await cardCreation(req.body.authorId, card);
+    } else {
+      sendJsonResult(res, { code: 401 });
+    }
+  },
+);
+
+WebApp.handlers.get(
+  '/api/boards/:boardId/cards_count',
+  async function (req, res) {
+    try {
+      const paramBoardId = req.params.boardId;
+      Authentication.checkBoardAccess(req.userId, paramBoardId);
+      const cards = await ReactiveCache.getCards({
+        boardId: paramBoardId,
+        archived: false,
+      });
+      sendJsonResult(res, {
+        code: 200,
+        data: { board_cards_count: cards.length },
+      });
+    } catch (error) {
+      sendJsonResult(res, { code: 200, data: error });
+    }
+  },
+);
+
+WebApp.handlers.get(
+  '/api/boards/:boardId/lists/:listId/cards_count',
+  async function (req, res) {
+    try {
+      const paramBoardId = req.params.boardId;
+      const paramListId = req.params.listId;
+      Authentication.checkBoardAccess(req.userId, paramBoardId);
+      const cards = await ReactiveCache.getCards({
+        boardId: paramBoardId,
+        listId: paramListId,
+        archived: false,
+      });
+      sendJsonResult(res, {
+        code: 200,
+        data: { list_cards_count: cards.length },
+      });
+    } catch (error) {
+      sendJsonResult(res, { code: 200, data: error });
+    }
+  },
+);
 
 WebApp.handlers.put(
   '/api/boards/:boardId/lists/:listId/cards/:cardId',
-  async function(req, res) {
+  async function (req, res) {
     const paramBoardId = req.params.boardId;
     const paramCardId = req.params.cardId;
     const paramListId = req.params.listId;
@@ -662,40 +755,72 @@ WebApp.handlers.put(
 
     if (req.body.title) {
       const newTitle =
-        req.body.title.length > 1000 ? req.body.title.substring(0, 1000) : req.body.title;
+        req.body.title.length > 1000
+          ? req.body.title.substring(0, 1000)
+          : req.body.title;
       if (process.env.DEBUG === 'true' && newTitle !== req.body.title) {
-        console.warn('Sanitized card title input:', req.body.title, '->', newTitle);
+        console.warn(
+          'Sanitized card title input:',
+          req.body.title,
+          '->',
+          newTitle,
+        );
       }
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { title: newTitle } },
       );
       updated = true;
     }
     if (req.body.sort) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { sort: req.body.sort } },
       );
       updated = true;
     }
     if (req.body.parentId) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { parentId: req.body.parentId } },
       );
       updated = true;
     }
     if (req.body.description) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { description: req.body.description } },
       );
       updated = true;
     }
     if (req.body.color) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { color: req.body.color } },
       );
       updated = true;
@@ -704,12 +829,20 @@ WebApp.handlers.put(
       const newVote = req.body.vote;
       newVote.positive = [];
       newVote.negative = [];
-      if (!Object.prototype.hasOwnProperty.call(newVote, 'public')) newVote.public = false;
-      if (!Object.prototype.hasOwnProperty.call(newVote, 'allowNonBoardMembers')) {
+      if (!Object.prototype.hasOwnProperty.call(newVote, 'public'))
+        newVote.public = false;
+      if (
+        !Object.prototype.hasOwnProperty.call(newVote, 'allowNonBoardMembers')
+      ) {
         newVote.allowNonBoardMembers = false;
       }
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { vote: newVote } },
       );
       updated = true;
@@ -726,11 +859,18 @@ WebApp.handlers.put(
       newPoker.forty = [];
       newPoker.oneHundred = [];
       newPoker.unsure = [];
-      if (!Object.prototype.hasOwnProperty.call(newPoker, 'allowNonBoardMembers')) {
+      if (
+        !Object.prototype.hasOwnProperty.call(newPoker, 'allowNonBoardMembers')
+      ) {
         newPoker.allowNonBoardMembers = false;
       }
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { poker: newPoker } },
       );
       updated = true;
@@ -741,70 +881,120 @@ WebApp.handlers.put(
         newlabelIds = newlabelIds === '' ? null : [newlabelIds];
       }
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { labelIds: newlabelIds } },
       );
       updated = true;
     }
     if (req.body.requestedBy) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { requestedBy: req.body.requestedBy } },
       );
       updated = true;
     }
     if (req.body.assignedBy) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { assignedBy: req.body.assignedBy } },
       );
       updated = true;
     }
     if (req.body.receivedAt) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { receivedAt: req.body.receivedAt } },
       );
       updated = true;
     }
     if (req.body.startAt) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { startAt: req.body.startAt } },
       );
       updated = true;
     }
     if (req.body.dueAt) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { dueAt: req.body.dueAt } },
       );
       updated = true;
     }
     if (req.body.endAt) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { endAt: req.body.endAt } },
       );
       updated = true;
     }
     if (req.body.spentTime) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { spentTime: req.body.spentTime } },
       );
       updated = true;
     }
     if (req.body.isOverTime) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { isOverTime: req.body.isOverTime } },
       );
       updated = true;
     }
     if (req.body.customFields) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { customFields: req.body.customFields } },
       );
       updated = true;
@@ -815,7 +1005,12 @@ WebApp.handlers.put(
         newmembers = newmembers === '' ? null : [newmembers];
       }
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { members: newmembers } },
       );
       updated = true;
@@ -826,28 +1021,51 @@ WebApp.handlers.put(
         newassignees = newassignees === '' ? null : [newassignees];
       }
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { assignees: newassignees } },
       );
       updated = true;
     }
     if (req.body.swimlaneId) {
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
         { $set: { swimlaneId: req.body.swimlaneId } },
       );
       updated = true;
     }
     if (req.body.listId) {
       const newParamListId = req.body.listId;
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+      await Cards.updateAsync(
+        { _id: paramCardId, boardId: paramBoardId, archived: false },
         { $set: { listId: newParamListId } },
       );
       updated = true;
-
-      const card = await ReactiveCache.getCard(paramCardId);
-      await cardMove(req.body.authorId, card, { fieldName: 'listId' }, paramListId);
+    }
+     // ✅ NEW: Comment add பண்ண support
+    if (req.body.comment) {
+      try {
+        await CardComments.direct.insertAsync({
+          boardId: paramBoardId,
+          cardId: paramCardId,
+          authorId: req.body.authorId || req.userId,
+          text: req.body.comment,
+          createdAt: new Date(),
+          modifiedAt: new Date(),
+        });
+        updated = true;
+      } catch (e) {
+        console.error('Comment insert error:', e);
+      }
     }
     if (newBoardId && newSwimlaneId && newListId) {
       Authentication.checkBoardWriteAccess(req.userId, newBoardId);
@@ -859,7 +1077,10 @@ WebApp.handlers.put(
       if (!destList) {
         sendJsonResult(res, {
           code: 404,
-          data: { error: 'Destination list not found or does not belong to destination board' },
+          data: {
+            error:
+              'Destination list not found or does not belong to destination board',
+          },
         });
         return;
       }
@@ -871,23 +1092,49 @@ WebApp.handlers.put(
       if (!destSwimlane) {
         sendJsonResult(res, {
           code: 404,
-          data: { error: 'Destination swimlane not found or does not belong to destination board' },
+          data: {
+            error:
+              'Destination swimlane not found or does not belong to destination board',
+          },
         });
         return;
       }
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { boardId: newBoardId, swimlaneId: newSwimlaneId, listId: newListId } },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: false,
+        },
+        {
+          $set: {
+            boardId: newBoardId,
+            swimlaneId: newSwimlaneId,
+            listId: newListId,
+          },
+        },
       );
       updated = true;
 
       const card = await ReactiveCache.getCard(paramCardId);
-      await cardMove(req.userId, card, ['boardId', 'swimlaneId', 'listId'], newListId, newSwimlaneId, newBoardId);
+      await cardMove(
+        req.userId,
+        card,
+        ['boardId', 'swimlaneId', 'listId'],
+        newListId,
+        newSwimlaneId,
+        newBoardId,
+      );
     }
     if (req.body.archive) {
       const archive = String(req.body.archive).toLowerCase() === 'true';
       await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: !archive },
+        {
+          _id: paramCardId,
+          listId: paramListId,
+          boardId: paramBoardId,
+          archived: !archive,
+        },
         { $set: { archived: archive } },
       );
       updated = true;
@@ -904,14 +1151,14 @@ WebApp.handlers.put(
 
 WebApp.handlers.delete(
   '/api/boards/:boardId/lists/:listId/cards/:cardId',
-  async function(req, res) {
+  async function (req, res) {
     const paramBoardId = req.params.boardId;
     const paramListId = req.params.listId;
     const paramCardId = req.params.cardId;
     Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
 
     const card = await ReactiveCache.getCard(paramCardId);
-      await Cards.direct.removeAsync({
+    await Cards.direct.removeAsync({
       _id: paramCardId,
       listId: paramListId,
       boardId: paramBoardId,
@@ -923,7 +1170,7 @@ WebApp.handlers.delete(
 
 WebApp.handlers.get(
   '/api/boards/:boardId/cardsByCustomField/:customFieldId/:customFieldValue',
-  async function(req, res) {
+  async function (req, res) {
     const paramBoardId = req.params.boardId;
     const paramCustomFieldId = req.params.customFieldId;
     const paramCustomFieldValue = req.params.customFieldValue;
@@ -943,7 +1190,7 @@ WebApp.handlers.get(
 
 WebApp.handlers.post(
   '/api/boards/:boardId/lists/:listId/cards/:cardId/customFields/:customFieldId',
-  async function(req, res) {
+  async function (req, res) {
     const paramBoardId = req.params.boardId;
     const paramCardId = req.params.cardId;
     const paramListId = req.params.listId;
@@ -959,11 +1206,18 @@ WebApp.handlers.post(
     if (!card) {
       throw new Meteor.Error(404, 'Card not found');
     }
-    const updatedCustomFields = (card.customFields || []).map(cf =>
-      cf._id === paramCustomFieldId ? { _id: cf._id, value: paramCustomFieldValue } : cf,
+    const updatedCustomFields = (card.customFields || []).map((cf) =>
+      cf._id === paramCustomFieldId
+        ? { _id: cf._id, value: paramCustomFieldValue }
+        : cf,
     );
     await Cards.direct.updateAsync(
-      { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
+      {
+        _id: paramCardId,
+        listId: paramListId,
+        boardId: paramBoardId,
+        archived: false,
+      },
       { $set: { customFields: updatedCustomFields } },
     );
     sendJsonResult(res, {
@@ -975,7 +1229,7 @@ WebApp.handlers.post(
 
 WebApp.handlers.post(
   '/api/boards/:boardId/lists/:listId/cards/:cardId/archive',
-  async function(req, res) {
+  async function (req, res) {
     const paramBoardId = req.params.boardId;
     const paramCardId = req.params.cardId;
     const paramListId = req.params.listId;
@@ -999,7 +1253,7 @@ WebApp.handlers.post(
 
 WebApp.handlers.post(
   '/api/boards/:boardId/lists/:listId/cards/:cardId/unarchive',
-  async function(req, res) {
+  async function (req, res) {
     const paramBoardId = req.params.boardId;
     const paramCardId = req.params.cardId;
     const paramListId = req.params.listId;

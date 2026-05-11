@@ -2515,44 +2515,62 @@ async function cardMove(
   oldSwimlaneId,
   oldBoardId,
 ) {
-  if (fieldNames.includes('boardId') && doc.boardId !== oldBoardId) {
+  // === FIXED VERSION - Prevents "includes is not a function" error ===
+  let fields = [];
+
+  if (Array.isArray(fieldNames)) {
+    fields = fieldNames;
+  } else if (fieldNames && typeof fieldNames === 'object') {
+    // { fieldName: 'listId' } format handle பண்ணு
+    if (fieldNames.fieldName) {
+      fields = [fieldNames.fieldName];
+    } else {
+      fields = Object.keys(fieldNames);
+    }
+  } else if (typeof fieldNames === 'string') {
+    fields = [fieldNames];
+  }
+
+  if (fields.includes('boardId') && doc.boardId !== oldBoardId) {
     const newBoard = await ReactiveCache.getBoard(doc.boardId);
     const oldBoard = await ReactiveCache.getBoard(oldBoardId);
     const swimlane = await ReactiveCache.getSwimlane(doc.swimlaneId);
+
     await Activities.insertAsync({
       userId,
       activityType: 'moveCardBoard',
-      boardName: newBoard.title,
+      boardName: newBoard?.title || '',
       boardId: doc.boardId,
       oldBoardId,
-      oldBoardName: oldBoard.title,
+      oldBoardName: oldBoard?.title || '',
       cardId: doc._id,
-      swimlaneName: swimlane.title,
+      swimlaneName: swimlane?.title || '',
       swimlaneId: doc.swimlaneId,
       oldSwimlaneId,
     });
-  } else if (
-    (fieldNames.includes('listId') && doc.listId !== oldListId) ||
-    (fieldNames.includes('swimlaneId') && doc.swimlaneId !== oldSwimlaneId)
+  }
+  else if (
+    (fields.includes('listId') && doc.listId !== oldListId) ||
+    (fields.includes('swimlaneId') && doc.swimlaneId !== oldSwimlaneId)
   ) {
     const list = await ReactiveCache.getList(doc.listId);
     const swimlane = await ReactiveCache.getSwimlane(doc.swimlaneId);
+
     await Activities.insertAsync({
       userId,
       oldListId,
       activityType: 'moveCard',
-      listName: list.title,
+      listName: list?.title || '',
       listId: doc.listId,
       boardId: doc.boardId,
       cardId: doc._id,
-      cardTitle: doc.title,
-      swimlaneName: swimlane.title,
+      cardTitle: doc.title || '',
+      swimlaneName: swimlane?.title || '',
       swimlaneId: doc.swimlaneId,
       oldSwimlaneId,
     });
   }
 }
-
 async function cardState(userId, doc, fieldNames) {
   if (fieldNames.includes('archived')) {
     const list = await ReactiveCache.getList(doc.listId);

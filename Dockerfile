@@ -54,9 +54,11 @@ RUN apt-get update && \
     cp /public/logo-header.png /build/programs/web.browser/app/logo-header.png && \
     cp /public/favicon-32x32.png /build/programs/web.browser/app/favicon-32x32.png && \
     cp /public/favicon-16x16.png /build/programs/web.browser/app/favicon-16x16.png && \
+    cp /public/flowtrix_logo.svg /build/programs/web.browser/app/wekan-logo.svg && \
     \
     cp /public/Flowtrix-logo.png /build/programs/web.browser.legacy/app/wekan-logo.png && \
     cp /public/logo-header.png /build/programs/web.browser.legacy/app/logo-header.png && \
+    cp /public/flowtrix_logo.svg /build/programs/web.browser.legacy/app/wekan-logo.svg && \
     \
     find /build/programs/web.browser -type f \( -name "*.js" -o -name "*.css" -o -name "*.html" \) \
       -exec sed -i 's/Wekan/Flowtrix/g' {} \; || true && \
@@ -65,7 +67,13 @@ RUN apt-get update && \
       -exec sed -i 's/Wekan/Flowtrix/g' {} \; || true && \
     \
     mkdir -p /data && \
-    chown -R flowtrix:flowtrix /data /build
+    chown -R flowtrix:flowtrix /data /build &&\
+    node /public/patch.js &&\
+    \ 
+     # Cleanup to reduce image size
+    apt-get purge -y ${BUILD_DEPS} && \
+    apt-get autoremove -y && \
+    rm -rf /tmp/* /var/tmp/* /root/.npm
 
 USER flowtrix
 
