@@ -604,44 +604,50 @@ Cards.helpers({
     });
   },
 
-  mapCustomFieldsToBoard(boardId) {
-    // Guard against undefined/null customFields
+ async mapCustomFieldsToBoard(boardId) {
     if (!this.customFields || !Array.isArray(this.customFields)) {
       return [];
     }
-    // Map custom fields to new board
+
     const result = [];
-    for (const cf of this.customFields) {
-        const oldCf = ReactiveCache.getCustomField(cf._id);
 
-        // Check if oldCf is undefined or null
-        if (!oldCf) {
-            //console.error(`Custom field with ID ${cf._id} not found.`);
-            result.push(cf);  // Skip this field if oldCf is not found
-            continue;
-        }
+    for (const cf of [...this.customFields]) { // shallow copy — mutate பண்ணாம
+    const oldCf = Meteor.isServer
+      ? await CustomFields.findOneAsync(cf._id)      // server-safe ✅
+      : ReactiveCache.getCustomField(cf._id);   // client reactive ✅
 
-        const newCf = ReactiveCache.getCustomField({
-            boardIds: boardId,
-            name: oldCf.name,
-            type: oldCf.type,
-        });
-
-        if (newCf) {
-            cf._id = newCf._id;
-        } else if (!(oldCf.boardIds || []).includes(boardId)) {
-            oldCf.addBoard(boardId);
-        }
-
+      if (!oldCf) {
         result.push(cf);
-    }
-    return result;
+        continue;
+      }
+
+      // Try to find matching custom field in target board
+     const newCf = Meteor.isServer
+      ? await CustomFields.findOneAsync({ boardIds: boardId, name: oldCf.name, type: oldCf.type })
+      : ReactiveCache.getCustomField({ boardIds: boardId, name: oldCf.name, type: oldCf.type });
+
+     const cfCopy = { ...cf }; // ← original mutate பண்ணாம
+    if (newCf) {
+      cfCopy._id = newCf._id;
+    } else {
+     if (Meteor.isServer) {
+    await CustomFields.updateAsync(
+      { _id: oldCf._id },
+      { $addToSet: { boardIds: boardId } }
+    );
+  } else if (typeof oldCf.addBoard === 'function') {
+    await oldCf.addBoard(boardId);
+  }
+}
+    result.push(cfCopy);
+  }
+  return result;
 },
 
 
   async copy(boardId, swimlaneId, listId) {
     const oldId = this._id;
-    const oldCard = await ReactiveCache.getCard(oldId);
+    // const oldCard = await ReactiveCache.getCard(oldId);
 
     // Work on a shallow copy to avoid mutating the source card in ReactiveCache
     const cardData = { ...this };
@@ -656,69 +662,72 @@ Cards.helpers({
     // differs from the source board
     if (this.boardId !== boardId) {
       const oldBoard = await ReactiveCache.getBoard(this.boardId);
-      const oldBoardLabels = oldBoard.labels;
+      // const oldBoardLabels = oldBoard.labels;
+      const newBoard = await ReactiveCache.getBoard(boardId);
 
       // Get old label names
-      const oldCardLabels = oldBoardLabels.filter(label => {
-          return (this.labelIds || []).includes(label._id);
-        }).map(x => x.name);
+      const oldLabelNames = (oldBoard?.labels || [])
+        .filter(label => (this.labelIds || []).includes(label._id))
+        .map(label => label.name);
 
-      const newBoard = await ReactiveCache.getBoard(boardId);
-      const newBoardLabels = newBoard.labels;
-      const newCardLabels = newBoardLabels.filter(label => {
-          return oldCardLabels.includes(label.name);
-        }).map(x => x._id);
-      cardData.labelIds = newCardLabels;
+      cardData.labelIds = (newBoard?.labels || [])
+        .filter(label => oldLabelNames.includes(label.name))
+        .map(label => label._id);
 
-      this.customFields = this.mapCustomFieldsToBoard(newBoard._id);
-    }
+      cardData.customFields = await this.mapCustomFieldsToBoard(boardId);
+    }  
 
-    delete this._id;
-    this.boardId = boardId;
-    const board = await ReactiveCache.getBoard(boardId);
-    this.cardNumber = await board.getNextCardNumber();
-    this.swimlaneId = swimlaneId;
-    this.listId = listId;
-    const _id = await Cards.insertAsync(this);
+// Set new location
+    cardData.boardId = boardId;
+    cardData.swimlaneId = swimlaneId;
+    cardData.listId = listId;
+
+// Generate new card number for the target board
+    const targetBoard = await ReactiveCache.getBoard(boardId);
+    cardData.cardNumber = await targetBoard.getNextCardNumber();
+
+    const newCardId = await Cards.insertAsync(cardData);
 
     // Copy attachments (server-only — requires filesystem access)
     if (Meteor.isServer) {
       const { copyFile } = require('./lib/fileStoreStrategy.js');
       const { fileStoreStrategyFactory } = require('./attachments.server');
-      const attachmentList = await ReactiveCache.getAttachments({ 'meta.cardId': oldId });
-      for (const att of attachmentList) {
-        copyFile(att, _id, fileStoreStrategyFactory);
+      
+      const attachments = await ReactiveCache.getAttachments({ 'meta.cardId': oldId });
+      for (const att of attachments) {
+        await copyFile(att, newCardId, fileStoreStrategyFactory);
       }
     }
 
     // copy checklists
     const checklists = await ReactiveCache.getChecklists({ cardId: oldId });
-    for (const ch of checklists) {
-      await ch.copy(_id);
+    for (const checklist of checklists) {
+      await checklist.copy(newCardId);
     }
 
     // copy subtasks
-    const subtasks = await ReactiveCache.getCards({ parentId: oldId });
+   const subtasks = await ReactiveCache.getCards({ parentId: oldId });
     for (const subtask of subtasks) {
-      subtask.parentId = _id;
-      subtask._id = null;
-      await Cards.insertAsync(subtask);
+      const subData = { ...subtask };
+      delete subData._id;
+      subData.parentId = newCardId;
+      await Cards.insertAsync(subData);
     }
-
     // copy card comments
     const comments = await ReactiveCache.getCardComments({ cardId: oldId });
-    for (const cmt of comments) {
-      await cmt.copy(_id);
+    for (const comment of comments) {
+      await comment.copy(newCardId);
     }
     // restore the id, otherwise new copies will fail
-    this._id = oldId;
+    // this._id = oldId;
 
-    return _id;
+    // return _id;
+    return newCardId;      
   },
 
   async link(boardId, swimlaneId, listId) {
     // TODO is there a better method to create a deepcopy?
-    linkCard = JSON.parse(JSON.stringify(this));
+    const linkCard = JSON.parse(JSON.stringify(this));
     // TODO is this how it is meant to be?
     linkCard.linkedId = linkCard.linkedId || linkCard._id;
     linkCard.boardId = boardId;
@@ -2147,7 +2156,7 @@ Cards.helpers({
         cardNumber: newCardNumber
       });
 
-      mutatedFields.customFields = this.mapCustomFieldsToBoard(newBoard._id);
+      mutatedFields.customFields = await this.mapCustomFieldsToBoard(newBoard._id);
 
       // Ensure customFields is always an array (guards against legacy {} data)
       if (!Array.isArray(mutatedFields.customFields)) {
@@ -2167,7 +2176,7 @@ Cards.helpers({
       }
     }
 
-    Cards.updateAsync(this._id, { $set: mutatedFields });
+    await Cards.updateAsync(this._id, { $set: mutatedFields });
 
     if (Meteor.isServer && Meteor.userId() && typeof UserPositionHistory !== 'undefined') {
       try {
@@ -2469,7 +2478,7 @@ Cards.helpers({
         'poker.five': [],
         'poker.eight': [],
         'poker.thirteen': [],
-        'poker.twelve': [],
+        'poker.twenty': [],
         'poker.forty': [],
         'poker.oneHundred': [],
         'poker.unsure': [],
@@ -2481,7 +2490,11 @@ Cards.helpers({
 //FUNCTIONS FOR creation of Activities
 
 async function updateActivities(doc, fieldNames, modifier) {
-  if (fieldNames.includes('labelIds') && fieldNames.includes('boardId')) {
+  const fields = Array.isArray(fieldNames) ? fieldNames :
+                 typeof fieldNames === 'string' ? [fieldNames] :
+                 Object.keys(fieldNames || {});
+
+  if (fields.includes('labelIds') && fields.includes('boardId')) {
     const activities = await ReactiveCache.getActivities({
       activityType: 'addedLabel',
       cardId: doc._id,
@@ -2499,14 +2512,13 @@ async function updateActivities(doc, fieldNames, modifier) {
         await Activities.removeAsync(a._id);
       }
     }
-  } else if (fieldNames.includes('boardId')) {
+  } else if (fields.includes('boardId')) {
     await Activities.removeAsync({
       activityType: 'addedLabel',
       cardId: doc._id,
     });
   }
 }
-
 async function cardMove(
   userId,
   doc,
@@ -2521,7 +2533,7 @@ async function cardMove(
   if (Array.isArray(fieldNames)) {
     fields = fieldNames;
   } else if (fieldNames && typeof fieldNames === 'object') {
-    // { fieldName: 'listId' } format handle பண்ணு
+    // { fieldName: 'listId' } format handle 
     if (fieldNames.fieldName) {
       fields = [fieldNames.fieldName];
     } else {
@@ -2572,13 +2584,16 @@ async function cardMove(
   }
 }
 async function cardState(userId, doc, fieldNames) {
-  if (fieldNames.includes('archived')) {
+  const fields = Array.isArray(fieldNames) ? fieldNames :
+                 typeof fieldNames === 'string' ? [fieldNames] :
+                 Object.keys(fieldNames || {});
+  if (fields.includes('archived')) {
     const list = await ReactiveCache.getList(doc.listId);
     if (doc.archived) {
       await Activities.insertAsync({
         userId,
         activityType: 'archivedCard',
-        listName: list.title,
+        listName: list?.title || "",
         boardId: doc.boardId,
         listId: doc.listId,
         cardId: doc._id,
@@ -2589,7 +2604,7 @@ async function cardState(userId, doc, fieldNames) {
         userId,
         activityType: 'restoredCard',
         boardId: doc.boardId,
-        listName: list.title,
+        listName: list?.title || "",
         listId: doc.listId,
         cardId: doc._id,
         swimlaneId: doc.swimlaneId,
@@ -2599,7 +2614,10 @@ async function cardState(userId, doc, fieldNames) {
 }
 
 async function cardMembers(userId, doc, fieldNames, modifier) {
-  if (!fieldNames.includes('members')) return;
+    const fields = Array.isArray(fieldNames) ? fieldNames :
+                 typeof fieldNames === 'string' ? [fieldNames] :
+                 Object.keys(fieldNames || {});
+  if (!fields.includes('members')) return;
   let memberId;
   // Say hello to the new member
   if (modifier.$addToSet && modifier.$addToSet.members) {
@@ -2642,7 +2660,10 @@ async function cardMembers(userId, doc, fieldNames, modifier) {
 }
 
 async function cardAssignees(userId, doc, fieldNames, modifier) {
-  if (!fieldNames.includes('assignees')) return;
+    const fields = Array.isArray(fieldNames) ? fieldNames :
+                 typeof fieldNames === 'string' ? [fieldNames] :
+                 Object.keys(fieldNames || {});
+  if (!fields.includes('assignees')) return;
   let assigneeId;
   // Say hello to the new assignee
   if (modifier.$addToSet && modifier.$addToSet.assignees) {
@@ -2684,7 +2705,10 @@ async function cardAssignees(userId, doc, fieldNames, modifier) {
 }
 
 async function cardLabels(userId, doc, fieldNames, modifier) {
-  if (!fieldNames.includes('labelIds')) return;
+  const fields = Array.isArray(fieldNames) ? fieldNames :
+                 typeof fieldNames === 'string' ? [fieldNames] :
+                 Object.keys(fieldNames || {});
+  if (!fields.includes('labelIds')) return;
   let labelId;
   // Say hello to the new label
   if (modifier.$addToSet && modifier.$addToSet.labelIds) {
@@ -2723,7 +2747,10 @@ async function cardLabels(userId, doc, fieldNames, modifier) {
 }
 
 async function cardCustomFields(userId, doc, fieldNames, modifier) {
-  if (!fieldNames.includes('customFields')) return;
+  const fields = Array.isArray(fieldNames) ? fieldNames :
+                 typeof fieldNames === 'string' ? [fieldNames] :
+                 Object.keys(fieldNames || {});
+  if (!fields.includes('customFields')) return;
 
   // Say hello to the new customField value
   if (modifier.$set) {
@@ -2780,11 +2807,11 @@ async function cardCreation(userId, doc) {
     userId,
     activityType: 'createCard',
     boardId: doc.boardId,
-    listName: list.title,
+    listName: list?.title || '',
     listId: doc.listId,
     cardId: doc._id,
     cardTitle: doc.title,
-    swimlaneName: swimlane.title,
+    swimlaneName: swimlane?.title || '',
     swimlaneId: doc.swimlaneId,
   });
 }
@@ -2802,8 +2829,8 @@ async function cardRemover(userId, doc) {
   await CardComments.removeAsync({
     cardId: doc._id,
   });
-  await Attachments.removeAsync({
-    cardId: doc._id,
+  await Attachments.removeAsync({ 
+    'meta.cardId': doc._id 
   });
 }
 
@@ -2959,8 +2986,8 @@ Cards.helpers({
   /**
    * Get a description of the original position
    */
-  getOriginalPositionDescription() {
-    const history = this.getOriginalPosition();
+  async getOriginalPositionDescription() {
+  const history = await this.getOriginalPosition();
     if (!history) return 'No original position data';
 
     const swimlaneInfo = history.originalSwimlaneId ?

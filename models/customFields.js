@@ -160,7 +160,7 @@ CustomFields.helpers({
   async addBoard(boardId) {
     if (boardId) {
       return await CustomFields.updateAsync(this._id, {
-        $push: { boardIds: boardId },
+       $addToSet: { boardIds: boardId }, 
       });
     }
     return null;

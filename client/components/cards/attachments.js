@@ -162,42 +162,51 @@ function closeAttachmentViewer() {
 
 function openNextAttachment() {
   closeAttachmentViewer();
+  if (!cardId) return;
 
-    let i = 0;
-    // Find an attachment that can be opened
-    while (true) {
-      const id = getNextAttachmentId(openAttachmentId, i);
-      const attachment = ReactiveCache.getAttachment(id);
-      if (attachmentCanBeOpened(attachment)) {
-        openAttachmentId = id;
-        openAttachmentViewer(id);
-        break;
-      }
-      i++;
+  const attachments = ReactiveCache.getAttachments({'meta.cardId': cardId});
+  const maxTries = attachments.length;
+  let i = 0;
+  let tried = 0;
+
+  while (tried < maxTries) {
+    const id = getNextAttachmentId(openAttachmentId, i);
+    const attachment = ReactiveCache.getAttachment(id);
+    if (attachmentCanBeOpened(attachment)) {
+      openAttachmentId = id;
+      openAttachmentViewer(id);
+      break;
     }
+    i++;
+    tried++;
+  }
 }
 
 function openPrevAttachment() {
   closeAttachmentViewer();
+  if (!cardId) return;
 
-    let i = 0;
-    // Find an attachment that can be opened
-    while (true) {
-      const id = getPrevAttachmentId(openAttachmentId, i);
-      const attachment = ReactiveCache.getAttachment(id);
-      if (attachmentCanBeOpened(attachment)) {
-        openAttachmentId = id;
-        openAttachmentViewer(id);
-        break;
-      }
-      i--;
+  const attachments = ReactiveCache.getAttachments({'meta.cardId': cardId});
+  const maxTries = attachments.length;
+  let i = 0;
+  let tried = 0;
+
+  while (tried < maxTries) {
+    const id = getPrevAttachmentId(openAttachmentId, i);
+    const attachment = ReactiveCache.getAttachment(id);
+    if (attachmentCanBeOpened(attachment)) {
+      openAttachmentId = id;
+      openAttachmentViewer(id);
+      break;
     }
+    i++;
+    tried++;
+  }
 }
-
 function processTouch(){
 
-  xDist = touchEndCoords.x - touchStartCoords.x;
-  yDist = touchEndCoords.y - touchStartCoords.y;
+  const xDist = touchEndCoords.x - touchStartCoords.x;
+  const yDist = touchEndCoords.y - touchStartCoords.y;
 
   // Left swipe
   if (Math.abs(xDist) > Math.abs(yDist) && xDist < 0) {

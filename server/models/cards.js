@@ -449,6 +449,7 @@ Meteor.methods({
     check(mergeCardValues, Object);
 
     const card = await ReactiveCache.getCard(cardId);
+    if (!card) throw new Meteor.Error('not-found', 'Card not found');
     Object.assign(card, mergeCardValues);
 
     const sort = await card.getSort(listId, swimlaneId, insertAtTop);
@@ -483,7 +484,10 @@ Cards.after.insert(async (userId, doc) => {
 });
 
 Cards.after.update(async (userId, doc, fieldNames) => {
-  await cardState(userId, doc, fieldNames);
+  const fields = Array.isArray(fieldNames) ? fieldNames :
+                 typeof fieldNames === 'string' ? [fieldNames] :
+                 Object.keys(fieldNames || {});
+  await cardState(userId, doc, fields);
 });
 
 Cards.after.update(async function (userId, doc, fieldNames) {
@@ -504,32 +508,36 @@ Cards.before.update(async (userId, doc, fieldNames, modifier) => {
   await updateActivities(doc, fieldNames, modifier);
 });
 
-Cards.before.update((userId, doc, fieldNames, modifier) => {
-  cardLabels(userId, doc, fieldNames, modifier);
-});
-
-Cards.before.update((userId, doc, fieldNames, modifier) => {
-  cardCustomFields(userId, doc, fieldNames, modifier);
+Cards.before.update(async (userId, doc, fieldNames, modifier) => {
+  await cardLabels(userId, doc, fieldNames, modifier);
 });
 
 Cards.before.update(async (userId, doc, fieldNames, modifier) => {
-  const fields = fieldNames.filter((name) => name !== 'dateLastActivity');
-  const timingaction = ['receivedAt', 'dueAt', 'startAt', 'endAt'];
-  const action = fields[0];
-  if (fields.length > 0 && timingaction.includes(action)) {
-    const value = modifier.$set[action];
-    const oldvalue = doc[action] || '';
-    const activityType = `a-${action}`;
-    const card = await ReactiveCache.getCard(doc._id);
-    const list = await card.list();
-    if (list) {
-      const modifiedAt = add(now(), -1, 'year').toISOString();
-      const boardId = list.boardId;
-      await Lists.direct.updateAsync(
-        { _id: list._id },
-        { $set: { modifiedAt, boardId } },
-      );
-    }
+  await cardCustomFields(userId, doc, fieldNames, modifier);
+});
+
+
+  Cards.before.update(async (userId, doc, fieldNames, modifier) => {
+      const normalizedFields = Array.isArray(fieldNames) ? fieldNames :
+                           typeof fieldNames === 'string' ? [fieldNames] :
+                           Object.keys(fieldNames || {});
+    const fields = normalizedFields.filter((name) => name !== 'dateLastActivity');
+    const timingaction = ['receivedAt', 'dueAt', 'startAt', 'endAt'];
+    const action = fields[0];
+    if (fields.length > 0 && timingaction.includes(action)) {
+      const value = modifier.$set[action];
+      const oldvalue = doc[action] || '';
+      const activityType = `a-${action}`;
+      const card = await ReactiveCache.getCard(doc._id);
+      const list = await card.list();
+      if (list) {
+        const modifiedAt = add(now(), -1, 'year').toISOString();
+        const boardId = list.boardId;
+        await Lists.direct.updateAsync(
+          { _id: list._id },
+          { $set: { modifiedAt, boardId } },
+        );
+      }
     const user = await ReactiveCache.getUser(userId);
     const username = user.username;
     await Activities.insertAsync({
@@ -564,7 +572,7 @@ WebApp.handlers.get(
         swimlaneId: paramSwimlaneId,
         archived: false,
       },
-      { sort: ['sort'] },
+      { sort: { sort: 1 } },
     );
     sendJsonResult(res, {
       code: 200,
@@ -596,7 +604,7 @@ WebApp.handlers.get(
         listId: paramListId,
         archived: false,
       },
-      { sort: ['sort'] },
+      { sort: { sort: 1 } },
     );
     sendJsonResult(res, {
       code: 200,
@@ -619,6 +627,7 @@ WebApp.handlers.get(
 WebApp.handlers.get('/api/cards/:cardId', async function (req, res) {
   const paramCardId = req.params.cardId;
   const card = await ReactiveCache.getCard(paramCardId);
+  if (!card) { sendJsonResult(res, { code: 404, data: { error: 'Card not found' } }); return; }
   Authentication.checkBoardAccess(req.userId, card.boardId);
   sendJsonResult(res, {
     code: 200,
@@ -657,9 +666,9 @@ WebApp.handlers.post(
     const paramParentId = req.params.parentId;
     const nextCardNumber = await board.getNextCardNumber();
 
-    const customFields = await ReactiveCache.getCustomFields({
-      boardIds: paramBoardId,
-    });
+  const customFields = await ReactiveCache.getCustomFields({
+  boardIds: { $in: [paramBoardId] },  // ✅
+});
     const customFieldsArr = [];
     (customFields || []).forEach((field) => {
       if (field.automaticallyOnCard || field.alwaysOnCard) {
@@ -669,7 +678,7 @@ WebApp.handlers.post(
 
     const currentCards = await ReactiveCache.getCards(
       { listId: paramListId, archived: false },
-      { sort: ['sort'] },
+      { sort: { sort: 1 } },
     );
     const checkUser = await ReactiveCache.getUser(req.body.authorId);
     const members = req.body.members;

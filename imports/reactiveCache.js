@@ -3,6 +3,19 @@ import { EJSON } from 'meteor/ejson';
 import { DataCache } from '/imports/lib/dataCache';
 import { groupBy, indexBy } from '/imports/lib/collectionHelpers';
 
+// ─── Selector safety helper ───────────────────────────────────────────────────
+// MongoDB cannot handle an array as a top-level selector.
+// This converts arrays → { _id: { $in: [...] } } (or unwraps a single-item
+// array), and returns null for empty arrays so callers can bail out early.
+function sanitizeSelector(sel) {
+  if (Array.isArray(sel)) {
+    if (sel.length === 0) return null;      // nothing to find → return null
+    if (sel.length === 1) return sel[0];   // single element → unwrap
+    return { _id: { $in: sel } };         // multiple ids   → $in query
+  }
+  return sel;
+}
+
 function lazyCollectionProxy(loadCollection) {
   return new Proxy(
     {},
@@ -75,55 +88,75 @@ const Users = lazyCollectionProxy(() => require('/models/users').default);
 // All methods are async for Meteor 3.0 compatibility.
 const ReactiveCacheServer = {
   async getBoard(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Boards.findOneAsync === 'function' ? await Boards.findOneAsync(idOrFirstObjectSelector, options) : Boards.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Boards.findOneAsync === 'function' ? await Boards.findOneAsync(sel, options) : Boards.findOne(sel, options);
     return ret;
   },
   async getBoards(selector = {}, options = {}, getQuery = false) {
-    let ret = Boards.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Boards.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getList(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Lists.findOneAsync === 'function' ? await Lists.findOneAsync(idOrFirstObjectSelector, options) : Lists.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Lists.findOneAsync === 'function' ? await Lists.findOneAsync(sel, options) : Lists.findOne(sel, options);
     return ret;
   },
   async getLists(selector = {}, options = {}, getQuery = false) {
-    let ret = Lists.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Lists.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getSwimlane(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Swimlanes.findOneAsync === 'function' ? await Swimlanes.findOneAsync(idOrFirstObjectSelector, options) : Swimlanes.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Swimlanes.findOneAsync === 'function' ? await Swimlanes.findOneAsync(sel, options) : Swimlanes.findOne(sel, options);
     return ret;
   },
   async getSwimlanes(selector = {}, options = {}, getQuery = false) {
-    let ret = Swimlanes.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Swimlanes.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getChecklist(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Checklists.findOneAsync === 'function' ? await Checklists.findOneAsync(idOrFirstObjectSelector, options) : Checklists.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Checklists.findOneAsync === 'function' ? await Checklists.findOneAsync(sel, options) : Checklists.findOne(sel, options);
     return ret;
   },
   async getChecklists(selector = {}, options = {}, getQuery = false) {
-    let ret = Checklists.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Checklists.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getChecklistItem(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof ChecklistItems.findOneAsync === 'function' ? await ChecklistItems.findOneAsync(idOrFirstObjectSelector, options) : ChecklistItems.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof ChecklistItems.findOneAsync === 'function' ? await ChecklistItems.findOneAsync(sel, options) : ChecklistItems.findOne(sel, options);
     return ret;
   },
   async getChecklistItems(selector = {}, options = {}, getQuery = false) {
-    let ret = ChecklistItems.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = ChecklistItems.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
@@ -137,200 +170,266 @@ const ReactiveCacheServer = {
     ) {
       return null;
     }
-    const ret = typeof Cards.findOneAsync === 'function' ? await Cards.findOneAsync(idOrFirstObjectSelector, options) : Cards.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Cards.findOneAsync === 'function' ? await Cards.findOneAsync(sel, options) : Cards.findOne(sel, options);
     return ret;
   },
   async getCards(selector = {}, options = {}, getQuery = false) {
-    let ret = Cards.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Cards.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getCardComment(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof CardComments.findOneAsync === 'function' ? await CardComments.findOneAsync(idOrFirstObjectSelector, options) : CardComments.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof CardComments.findOneAsync === 'function' ? await CardComments.findOneAsync(sel, options) : CardComments.findOne(sel, options);
     return ret;
   },
   async getCardComments(selector = {}, options = {}, getQuery = false) {
-    let ret = CardComments.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = CardComments.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getCardCommentReaction(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof CardCommentReactions.findOneAsync === 'function' ? await CardCommentReactions.findOneAsync(idOrFirstObjectSelector, options) : CardCommentReactions.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof CardCommentReactions.findOneAsync === 'function' ? await CardCommentReactions.findOneAsync(sel, options) : CardCommentReactions.findOne(sel, options);
     return ret;
   },
   async getCardCommentReactions(selector = {}, options = {}, getQuery = false) {
-    let ret = CardCommentReactions.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = CardCommentReactions.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getCustomField(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof CustomFields.findOneAsync === 'function' ? await CustomFields.findOneAsync(idOrFirstObjectSelector, options) : CustomFields.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof CustomFields.findOneAsync === 'function' ? await CustomFields.findOneAsync(sel, options) : CustomFields.findOne(sel, options);
     return ret;
   },
   async getCustomFields(selector = {}, options = {}, getQuery = false) {
-    let ret = CustomFields.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = CustomFields.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getAttachment(idOrFirstObjectSelector = {}, options = {}) {
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
     // Try new structure first
-    let ret = Attachments.findOne(idOrFirstObjectSelector, options);
-    if (!ret && typeof idOrFirstObjectSelector === 'string') {
+    let ret = Attachments.findOne(sel, options);
+    if (!ret && typeof sel === 'string') {
       // Fall back to old structure for single attachment lookup
-      ret = await Attachments.getAttachmentWithBackwardCompatibility(
-        idOrFirstObjectSelector,
-      );
+      ret = await Attachments.getAttachmentWithBackwardCompatibility(sel);
     }
     return ret;
   },
   async getAttachments(selector = {}, options = {}, getQuery = false) {
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
     // Try new structure first
-    let ret = Attachments.find(selector, options);
+    let ret = Attachments.find(sel, options);
     if (getQuery !== true) {
       // FilesCollection cursors (ostrio:files) only have .fetch(), not .fetchAsync()
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
       // If no results and we have a cardId selector, try old structure
-      if (ret.length === 0 && selector['meta.cardId']) {
-        ret = await Attachments.getAttachmentsWithBackwardCompatibility(selector);
+      if (ret.length === 0 && sel['meta.cardId']) {
+        ret = await Attachments.getAttachmentsWithBackwardCompatibility(sel);
       }
     }
     return ret;
   },
   async getAvatar(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Avatars.findOneAsync === 'function' ? await Avatars.findOneAsync(idOrFirstObjectSelector, options) : Avatars.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Avatars.findOneAsync === 'function' ? await Avatars.findOneAsync(sel, options) : Avatars.findOne(sel, options);
     return ret;
   },
   async getAvatars(selector = {}, options = {}, getQuery = false) {
-    let ret = Avatars.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Avatars.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getUser(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Users.findOneAsync === 'function' ? await Users.findOneAsync(idOrFirstObjectSelector, options) : Users.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Users.findOneAsync === 'function' ? await Users.findOneAsync(sel, options) : Users.findOne(sel, options);
     return ret;
   },
   async getUsers(selector = {}, options = {}, getQuery = false) {
-    let ret = Users.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Users.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getOrg(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Org.findOneAsync === 'function' ? await Org.findOneAsync(idOrFirstObjectSelector, options) : Org.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Org.findOneAsync === 'function' ? await Org.findOneAsync(sel, options) : Org.findOne(sel, options);
     return ret;
   },
   async getOrgs(selector = {}, options = {}, getQuery = false) {
-    let ret = Org.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Org.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getTeam(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Team.findOneAsync === 'function' ? await Team.findOneAsync(idOrFirstObjectSelector, options) : Team.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Team.findOneAsync === 'function' ? await Team.findOneAsync(sel, options) : Team.findOne(sel, options);
     return ret;
   },
   async getTeams(selector = {}, options = {}, getQuery = false) {
-    let ret = Team.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Team.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getActivity(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Activities.findOneAsync === 'function' ? await Activities.findOneAsync(idOrFirstObjectSelector, options) : Activities.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Activities.findOneAsync === 'function' ? await Activities.findOneAsync(sel, options) : Activities.findOne(sel, options);
     return ret;
   },
   async getActivities(selector = {}, options = {}, getQuery = false) {
-    let ret = Activities.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Activities.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getRule(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Rules.findOneAsync === 'function' ? await Rules.findOneAsync(idOrFirstObjectSelector, options) : Rules.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Rules.findOneAsync === 'function' ? await Rules.findOneAsync(sel, options) : Rules.findOne(sel, options);
     return ret;
   },
   async getRules(selector = {}, options = {}, getQuery = false) {
-    let ret = Rules.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Rules.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getAction(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Actions.findOneAsync === 'function' ? await Actions.findOneAsync(idOrFirstObjectSelector, options) : Actions.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Actions.findOneAsync === 'function' ? await Actions.findOneAsync(sel, options) : Actions.findOne(sel, options);
     return ret;
   },
   async getActions(selector = {}, options = {}, getQuery = false) {
-    let ret = Actions.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Actions.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getTrigger(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Triggers.findOneAsync === 'function' ? await Triggers.findOneAsync(idOrFirstObjectSelector, options) : Triggers.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Triggers.findOneAsync === 'function' ? await Triggers.findOneAsync(sel, options) : Triggers.findOne(sel, options);
     return ret;
   },
   async getTriggers(selector = {}, options = {}, getQuery = false) {
-    let ret = Triggers.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Triggers.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getImpersonatedUser(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof ImpersonatedUsers.findOneAsync === 'function' ? await ImpersonatedUsers.findOneAsync(idOrFirstObjectSelector, options) : ImpersonatedUsers.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof ImpersonatedUsers.findOneAsync === 'function' ? await ImpersonatedUsers.findOneAsync(sel, options) : ImpersonatedUsers.findOne(sel, options);
     return ret;
   },
   async getImpersonatedUsers(selector = {}, options = {}, getQuery = false) {
-    let ret = ImpersonatedUsers.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = ImpersonatedUsers.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getIntegration(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Integrations.findOneAsync === 'function' ? await Integrations.findOneAsync(idOrFirstObjectSelector, options) : Integrations.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Integrations.findOneAsync === 'function' ? await Integrations.findOneAsync(sel, options) : Integrations.findOne(sel, options);
     return ret;
   },
   async getIntegrations(selector = {}, options = {}, getQuery = false) {
-    let ret = Integrations.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Integrations.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getSessionData(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof SessionData.findOneAsync === 'function' ? await SessionData.findOneAsync(idOrFirstObjectSelector, options) : SessionData.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof SessionData.findOneAsync === 'function' ? await SessionData.findOneAsync(sel, options) : SessionData.findOne(sel, options);
     return ret;
   },
   async getSessionDatas(selector = {}, options = {}, getQuery = false) {
-    let ret = SessionData.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = SessionData.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
     return ret;
   },
   async getInvitationCode(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof InvitationCodes.findOneAsync === 'function' ? await InvitationCodes.findOneAsync(idOrFirstObjectSelector, options) : InvitationCodes.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof InvitationCodes.findOneAsync === 'function' ? await InvitationCodes.findOneAsync(sel, options) : InvitationCodes.findOne(sel, options);
     return ret;
   },
   async getInvitationCodes(selector = {}, options = {}, getQuery = false) {
-    let ret = InvitationCodes.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = InvitationCodes.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
@@ -345,11 +444,15 @@ const ReactiveCacheServer = {
     return ret;
   },
   async getTranslation(idOrFirstObjectSelector = {}, options = {}) {
-    const ret = typeof Translation.findOneAsync === 'function' ? await Translation.findOneAsync(idOrFirstObjectSelector, options) : Translation.findOne(idOrFirstObjectSelector, options);
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const ret = typeof Translation.findOneAsync === 'function' ? await Translation.findOneAsync(sel, options) : Translation.findOne(sel, options);
     return ret;
   },
   async getTranslations(selector = {}, options = {}, getQuery = false) {
-    let ret = Translation.find(selector, options);
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    let ret = Translation.find(sel, options);
     if (getQuery !== true) {
       ret = typeof ret.fetchAsync === 'function' ? await ret.fetchAsync() : ret.fetch();
     }
@@ -362,7 +465,9 @@ const ReactiveCacheServer = {
 // if the data is changed in the client, the data is saved to the server and depending code is reactive called again
 const ReactiveCacheClient = {
   getBoard(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__board) {
       this.__board = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -377,7 +482,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getBoards(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__boards) {
       this.__boards = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -392,7 +499,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getList(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__list) {
       this.__list = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -407,7 +516,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getLists(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__lists) {
       this.__lists = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -422,7 +533,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getSwimlane(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__swimlane) {
       this.__swimlane = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -437,7 +550,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getSwimlanes(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__swimlanes) {
       this.__swimlanes = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -452,7 +567,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getChecklist(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__checklist) {
       this.__checklist = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -467,7 +584,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getChecklists(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__checklists) {
       this.__checklists = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -482,7 +601,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getChecklistItem(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__checklistItem) {
       this.__checklistItem = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -499,7 +620,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getChecklistItems(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__checklistItems) {
       this.__checklistItems = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -521,7 +644,9 @@ const ReactiveCacheClient = {
     ) {
       return null;
     }
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__card) {
       this.__card = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -536,7 +661,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getCards(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__cards) {
       this.__cards = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -551,7 +678,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getCardComment(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__cardComment) {
       this.__cardComment = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -566,7 +695,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getCardComments(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__cardComments) {
       this.__cardComments = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -581,7 +712,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getCardCommentReaction(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__cardCommentReaction) {
       this.__cardCommentReaction = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -598,7 +731,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getCardCommentReactions(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__cardCommentReactions) {
       this.__cardCommentReactions = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -616,7 +751,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getCustomField(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__customField) {
       this.__customField = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -631,7 +768,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getCustomFields(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__customFields) {
       this.__customFields = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -646,7 +785,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getAttachment(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__attachment) {
       this.__attachment = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -668,7 +809,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getAttachments(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__attachments) {
       this.__attachments = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -683,10 +826,6 @@ const ReactiveCacheClient = {
             );
           }
         } else {
-          // Register a reactive dependency on the underlying Mongo cursor so the
-          // DataCache autorun re-runs (and callers see fresh data) when attachments
-          // are added/removed.  We discard the result and still return the
-          // FilesCursor so callers can use FileCursor helpers (.each(), etc.).
           if (_ret && _ret.cursor) {
             _ret.cursor.fetch();
           }
@@ -698,7 +837,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getAvatar(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__avatar) {
       this.__avatar = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -713,7 +854,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getAvatars(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__avatars) {
       this.__avatars = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -728,7 +871,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getUser(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__user) {
       this.__user = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -743,7 +888,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getUsers(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__users) {
       this.__users = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -758,7 +905,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getOrg(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__org) {
       this.__org = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -773,7 +922,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getOrgs(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__orgs) {
       this.__orgs = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -788,7 +939,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getTeam(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__team) {
       this.__team = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -803,7 +956,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getTeams(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__teams) {
       this.__teams = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -818,7 +973,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getActivity(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__activity) {
       this.__activity = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -833,7 +990,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getActivities(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__activities) {
       this.__activities = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -848,7 +1007,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getRule(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__rule) {
       this.__rule = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -863,7 +1024,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getRules(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__rules) {
       this.__rules = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -878,7 +1041,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getAction(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__action) {
       this.__action = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -893,7 +1058,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getActions(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__actions) {
       this.__actions = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -908,7 +1075,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getTrigger(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__trigger) {
       this.__trigger = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -923,7 +1092,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getTriggers(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__triggers) {
       this.__triggers = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -938,7 +1109,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getImpersonatedUser(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__impersonatedUser) {
       this.__impersonatedUser = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -955,7 +1128,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getImpersonatedUsers(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__impersonatedUsers) {
       this.__impersonatedUsers = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -970,7 +1145,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getIntegration(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__integration) {
       this.__integration = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -985,7 +1162,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getIntegrations(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__integrations) {
       this.__integrations = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -1000,7 +1179,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getInvitationCode(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__invitationCode) {
       this.__invitationCode = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -1017,7 +1198,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getInvitationCodes(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__invitationCodes) {
       this.__invitationCodes = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
@@ -1052,7 +1235,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getTranslation(idOrFirstObjectSelector = {}, options = {}) {
-    const idOrFirstObjectSelect = { idOrFirstObjectSelector, options };
+    const sel = sanitizeSelector(idOrFirstObjectSelector);
+    if (sel === null) return null;
+    const idOrFirstObjectSelect = { idOrFirstObjectSelector: sel, options };
     if (!this.__translation) {
       this.__translation = new DataCache((_idOrFirstObjectSelect) => {
         const __select = EJSON.parse(_idOrFirstObjectSelect);
@@ -1067,7 +1252,9 @@ const ReactiveCacheClient = {
     return ret;
   },
   getTranslations(selector = {}, options = {}, getQuery = false) {
-    const select = { selector, options, getQuery };
+    const sel = sanitizeSelector(selector);
+    if (sel === null) return getQuery ? null : [];
+    const select = { selector: sel, options, getQuery };
     if (!this.__translations) {
       this.__translations = new DataCache((_select) => {
         const __select = EJSON.parse(_select);
